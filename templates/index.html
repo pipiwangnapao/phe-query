@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>苯丙氨酸含量查询</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        #foodInput {
+            flex: 1;
+            padding: 14px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        #foodInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #searchBtn {
+            padding: 14px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            white-space: nowrap;
+        }
+
+        #searchBtn:active {
+            transform: scale(0.98);
+        }
+
+        #searchBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        .results {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .source-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .source-badge.database {
+            background: #4caf50;
+            color: white;
+        }
+
+        .source-badge.ai {
+            background: #ff9800;
+            color: white;
+        }
+
+        .result-title {
+            flex: 1;
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .food-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .food-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .food-phe {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 4px;
+        }
+
+        .food-unit {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .food-code {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .ai-response {
+            background: #fff8e1;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+            border-left: 4px solid #ffa726;
+        }
+
+        .ai-response-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #f57c00;
+            margin-bottom: 8px;
+        }
+
+        .ai-response-content {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #666;
+            white-space: pre-wrap;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #856404;
+        }
+
+        .error {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #721c24;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .search-box {
+                padding: 15px;
+            }
+
+            #foodInput {
+                font-size: 14px;
+            }
+
+            #searchBtn {
+                font-size: 14px;
+                padding: 14px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 苯丙氨酸查询</h1>
+            <p>数据库 + AI 智能查询</p>
+        </div>
+
+        <div class="search-box">
+            <div class="input-group">
+                <input type="text" id="foodInput" placeholder="输入食物名称，如：小麦粉、牛奶..." autocomplete="off">
+                <button id="searchBtn" onclick="search()">查询</button>
+            </div>
+            <div class="stats" id="stats">正在加载数据...</div>
+        </div>
+
+        <div class="results" id="results"></div>
+    </div>
+
+    <script>
+        // 页面加载时获取统计信息
+        window.addEventListener('load', () => {
+            fetch('/api/stats')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('stats').textContent =
+                        `数据库包含 ${data.total_foods} 种食物`;
+                })
+                .catch(err => {
+                    document.getElementById('stats').textContent = '数据加载失败';
+                });
+
+            // 焦点到输入框
+            document.getElementById('foodInput').focus();
+        });
+
+        // 回车搜索
+        document.getElementById('foodInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                search();
+            }
+        });
+
+        async function search() {
+            const input = document.getElementById('foodInput');
+            const btn = document.getElementById('searchBtn');
+            const results = document.getElementById('results');
+            const foodName = input.value.trim();
+
+            if (!foodName) {
+                alert('请输入食物名称');
+                return;
+            }
+
+            // 显示加载状态
+            btn.disabled = true;
+            btn.textContent = '查询中...';
+            results.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>正在查询中...</div>
+                </div>
+            `;
+            results.classList.add('show');
+
+            try {
+                const response = await fetch('/api/query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ food_name: foodName })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    results.innerHTML = `
+                        <div class="error">
+                            ❌ ${data.error || data.message || '查询失败'}
+                        </div>
+                    `;
+                    return;
+                }
+
+                // 显示结果
+                if (data.source === 'database') {
+                    displayDatabaseResults(data);
+                } else if (data.source === 'AI') {
+                    displayAIResult(data);
+                }
+
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="error">
+                        ❌ 网络错误: ${error.message}
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '查询';
+            }
+        }
+
+        function displayDatabaseResults(data) {
+            const results = document.getElementById('results');
+            let html = `
+                <div class="result-header">
+                    <span class="source-badge database">数据库</span>
+                    <span class="result-title">找到 ${data.count} 个结果</span>
+                </div>
+            `;
+
+            data.results.forEach(item => {
+                html += `
+                    <div class="food-item">
+                        <div class="food-name">${item.name}</div>
+                        <div class="food-phe">
+                            ${item.phe}
+                            <span class="food-unit">mg/100g</span>
+                        </div>
+                        ${item.code ? `<div class="food-code">编码: ${item.code}</div>` : ''}
+                    </div>
+                `;
+            });
+
+            results.innerHTML = html;
+        }
+
+        function displayAIResult(data) {
+            const results = document.getElementById('results');
+            let html = `
+                <div class="result-header">
+                    <span class="source-badge ai">AI 查询</span>
+                    <span class="result-title">${data.food_name}</span>
+                </div>
+            `;
+
+            if (data.phe !== null && data.phe !== undefined) {
+                html += `
+                    <div class="food-item">
+                        <div class="food-name">${data.food_name}</div>
+                        <div class="food-phe">
+                            ${data.phe}
+                            <span class="food-unit">mg/100g</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (data.ai_response) {
+                html += `
+                    <div class="ai-response">
+                        <div class="ai-response-title">📝 AI 详细说明</div>
+                        <div class="ai-response-content">${data.ai_response}</div>
+                    </div>
+                `;
+            }
+
+            html += `
+                <div class="warning">
+                    ⚠️ 此结果由 AI 生成，仅供参考。建议咨询专业营养师或医生。
+                </div>
+            `;
+
+            results.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
